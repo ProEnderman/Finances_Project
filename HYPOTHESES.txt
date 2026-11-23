@@ -14,7 +14,7 @@ The baseline is the short configuration: end-users are net long index options an
 
 Every configuration is run for R = 50 independent replications of T = 1250 steps; the first 250 steps are burn-in and are discarded. Replication i of every configuration uses the same random seed (common random numbers), so the three configurations are compared pairwise within a replication, and replications are independent of each other. All tests are computed across replications, never across time steps.
 
-Significance level alpha = 0.05 for every confirmatory test. The confirmatory p-values of all hypotheses are corrected together by the Holm procedure. Every test is reported with an effect size and a 95% confidence interval.
+Significance level alpha = 0.05 for every confirmatory test. The four confirmatory p-values (H1a, H1b, H2, H3) are corrected by the Holm procedure. Every test is reported with an effect size and a 95% confidence interval.
 
 H1 (principal): dealer gamma and volatility
 
@@ -27,6 +27,26 @@ H1b. H0: D_long >= 0; H1: D_long < 0.
 
 Test. One-sided paired t-test on the log differences. Normality of the differences is checked by Shapiro-Wilk; if it is rejected at 5%, the one-sided Wilcoxon signed-rank test is the confirmatory test and the t-test is reported alongside. Effect sizes: mean log difference with its t-interval, Hodges-Lehmann shift and rank-biserial correlation with bootstrap intervals.
 
+H2 (auxiliary): rehedging frequency
+
+Quantity. Amplification of replication i, A = log(RV_short / RV_control), as a function of the rehedging interval h in {1, 2, 5, 10, 21} steps, each dealer rehedging every h steps on a staggered schedule, proportional round-trip cost k = 0.002. Each value of h has its own independent block of replications with its own control.
+
+Prediction. A decreases in h. With discrete rehedging only part of the dealers trade at each step, and the hedge for a move is spread over the steps that follow it instead of being executed against the move itself. Leland (1985) and Whalley and Wilmott (1997) tie the rehedging interval to transaction costs: a hedger who rehedges less often trades less, and with a cost the Leland-adjusted volatility of a short-gamma book is raised, which flattens its delta.
+
+H2. H0: Spearman rho(h, A) >= 0; H1: rho(h, A) < 0.
+
+Test. One-sided Spearman rank correlation over the 5 x 50 independent replications, bootstrap interval for rho. Secondary, outside the Holm family: OLS of A on log h, k and log h * k over the grid h x k, k in {0.002, 0.005, 0.01}, with heteroskedasticity-robust (HC1) errors; the Leland argument predicts a negative coefficient on k.
+
+H3 (auxiliary): tails
+
+Quantity. Excess kurtosis of daily returns of replication i after burn-in; the estimand is the paired difference kurt_short - kurt_control. Secondary quantity: the crash frequency, the share of days with a return below the 1% quantile of S&P 500 daily returns over the calibration period.
+
+Prediction. Short-gamma hedging fattens the tails. The feedback is strongest near the strikes and in calm markets, so volatility becomes price and state dependent (Frey and Stremme, 1997), and gamma imbalance has been linked to the frequency and size of flash crashes (Barbon and Buraschi, 2021).
+
+H3. H0: the median paired difference in kurtosis <= 0; H1: > 0.
+
+Test. One-sided Wilcoxon signed-rank test on the paired differences; Hodges-Lehmann shift and rank-biserial correlation with bootstrap intervals. Secondary, outside the Holm family: the same test on the crash frequency.
+
 Sensitivity
 
 The principal result depends on the size of the dealers' book. It is expressed by kappa, the price feedback per unit return that a fully at-the-money book would generate under the nominal volatility of 20%; kappa is varied over {0.05, 0.1, 0.2, 0.3, 0.4, 0.5} and D_short, D_long are recomputed at each value, each from its own block of 50 replications.
@@ -37,6 +57,8 @@ Baltussen, G., Da, Z., Lammers, S., Martens, M. (2021). Hedging demand and marke
 Barbon, A., Buraschi, A. (2021). Gamma fragility. Working paper, University of St. Gallen.
 Frey, R., Stremme, A. (1997). Market volatility and feedback effects from dynamic hedging. Mathematical Finance, 7(4), 351-374. https://doi.org/10.1111/1467-9965.00036
 Garleanu, N., Pedersen, L. H., Poteshman, A. M. (2009). Demand-based option pricing. Review of Financial Studies, 22(10), 4259-4299. https://doi.org/10.1093/rfs/hhp005
+Leland, H. E. (1985). Option pricing and replication with transactions costs. Journal of Finance, 40(5), 1283-1301. https://doi.org/10.1111/j.1540-6261.1985.tb02383.x
 Ni, S. X., Pearson, N. D., Poteshman, A. M., White, J. (2021). Does option trading have a pervasive impact on underlying stock prices? Review of Financial Studies, 34(4), 1952-1986. https://doi.org/10.1093/rfs/hhaa082
 Platen, E., Schweizer, M. (1998). On feedback effects from hedging derivatives. Mathematical Finance, 8(1), 67-84. https://doi.org/10.1111/1467-9965.00045
 Sircar, K. R., Papanicolaou, G. (1998). General Black-Scholes models accounting for increased market volatility from hedging strategies. Applied Mathematical Finance, 5(1), 45-82. https://doi.org/10.1080/135048698334727
+Whalley, A. E., Wilmott, P. (1997). An asymptotic analysis of an optimal hedging model for option pricing with transaction costs. Mathematical Finance, 7(3), 307-324. https://doi.org/10.1111/1467-9965.00034
