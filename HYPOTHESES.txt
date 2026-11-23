@@ -1,0 +1,42 @@
+Pre-registered hypotheses
+
+Written before the experiments reported in results/ were run. The statements below are not edited after results are known; any later question is reported separately.
+
+Setting
+
+An agent-based market for one stock (S&P 500 index proxy) with fundamentalists, chartists, noise traders, option end-users and option dealers. End-users hold European calls and puts written by the dealers. Three configurations share the same population and the same option book and differ only in what the dealers do:
+
+control: dealers hold the book unhedged;
+short: end-users are long the options, dealers delta-hedge a short-gamma book;
+long: end-users are short the options, dealers delta-hedge a long-gamma book.
+
+The baseline is the short configuration: end-users are net long index options and dealers are net short them (Garleanu, Pedersen and Poteshman, 2009).
+
+Every configuration is run for R = 50 independent replications of T = 1250 steps; the first 250 steps are burn-in and are discarded. Replication i of every configuration uses the same random seed (common random numbers), so the three configurations are compared pairwise within a replication, and replications are independent of each other. All tests are computed across replications, never across time steps.
+
+Significance level alpha = 0.05 for every confirmatory test. The confirmatory p-values of all hypotheses are corrected together by the Holm procedure. Every test is reported with an effect size and a 95% confidence interval.
+
+H1 (principal): dealer gamma and volatility
+
+Quantity. Realised volatility of replication i, RV = sqrt(252) * sd(r_t), r_t daily log returns after burn-in. The estimand is the mean paired log ratio D = E[log RV_hedged - log RV_control].
+
+Prediction. Hedging a short-gamma book raises RV (D_short > 0); hedging a long-gamma book lowers it (D_long < 0). A dealer who is short gamma must buy after the price rises and sell after it falls, which adds positive feedback to excess demand; a long-gamma dealer trades against the move. Frey and Stremme (1997), Sircar and Papanicolaou (1998) and Platen and Schweizer (1998) derive the volatility increase from hedging demand in equilibrium; Ni, Pearson, Poteshman and White (2021), Barbon and Buraschi (2021) and Baltussen, Da, Lammers and Martens (2021) find the corresponding effects of dealer gamma imbalance in data.
+
+H1a. H0: D_short <= 0; H1: D_short > 0.
+H1b. H0: D_long >= 0; H1: D_long < 0.
+
+Test. One-sided paired t-test on the log differences. Normality of the differences is checked by Shapiro-Wilk; if it is rejected at 5%, the one-sided Wilcoxon signed-rank test is the confirmatory test and the t-test is reported alongside. Effect sizes: mean log difference with its t-interval, Hodges-Lehmann shift and rank-biserial correlation with bootstrap intervals.
+
+Sensitivity
+
+The principal result depends on the size of the dealers' book. It is expressed by kappa, the price feedback per unit return that a fully at-the-money book would generate under the nominal volatility of 20%; kappa is varied over {0.05, 0.1, 0.2, 0.3, 0.4, 0.5} and D_short, D_long are recomputed at each value, each from its own block of 50 replications.
+
+References
+
+Baltussen, G., Da, Z., Lammers, S., Martens, M. (2021). Hedging demand and market intraday momentum. Journal of Financial Economics, 142(1), 377-403. https://doi.org/10.1016/j.jfineco.2021.04.029
+Barbon, A., Buraschi, A. (2021). Gamma fragility. Working paper, University of St. Gallen.
+Frey, R., Stremme, A. (1997). Market volatility and feedback effects from dynamic hedging. Mathematical Finance, 7(4), 351-374. https://doi.org/10.1111/1467-9965.00036
+Garleanu, N., Pedersen, L. H., Poteshman, A. M. (2009). Demand-based option pricing. Review of Financial Studies, 22(10), 4259-4299. https://doi.org/10.1093/rfs/hhp005
+Ni, S. X., Pearson, N. D., Poteshman, A. M., White, J. (2021). Does option trading have a pervasive impact on underlying stock prices? Review of Financial Studies, 34(4), 1952-1986. https://doi.org/10.1093/rfs/hhaa082
+Platen, E., Schweizer, M. (1998). On feedback effects from hedging derivatives. Mathematical Finance, 8(1), 67-84. https://doi.org/10.1111/1467-9965.00045
+Sircar, K. R., Papanicolaou, G. (1998). General Black-Scholes models accounting for increased market volatility from hedging strategies. Applied Mathematical Finance, 5(1), 45-82. https://doi.org/10.1080/135048698334727
