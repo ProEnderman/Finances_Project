@@ -1,38 +1,79 @@
 import numpy as np
+from scipy.special import ndtr
 
-P = dict(nf=50, nc=50, nn=40, T=1250, burn=250,
-         a=0.0024, sf=0.107, c=0.03, sc=0.5, sn=0.1, eps=0.001, hk=0.2, th=0.1)
+P = dict(nf=50, nc=50, nn=40, no=40, nd=20, T=1250, burn=250,
+         a=0.0024, sf=0.107, c=0.03, sc=0.5, sn=0.1, eps=0.001, hk=0.2,
+         kappa=0.2, tau=21, side=1,
+         garch=(2.83e-6, 0.113, 0.868), th=0.1)
+
+
+def greeks(S, K, tau, sig, cp):
+    v = sig * np.sqrt(tau)
+    d1 = np.log(S / K) / v + 0.5 * v
+    phi = np.exp(-0.5 * d1 ** 2) / np.sqrt(2 * np.pi)
+    price = cp * (S * ndtr(cp * d1) - K * ndtr(cp * (d1 - v)))
+    return price, ndtr(d1) - (cp < 0), phi / (S * v)
 
 
 def run(R=30, seed=0, **kw):
     p = {**P, **kw}
     g = np.random.default_rng(seed)
-    nf, nc, nn, T = p["nf"], p["nc"], p["nn"], p["T"]
-    N = nf + nc + nn
+    nf, nc, nn, no, nd, T = p["nf"], p["nc"], p["nn"], p["no"], p["nd"], p["T"]
+    N = nf + nc + nn + no + nd
+    w0, al, be = p["garch"]
+    dt = 1 / 252
     a = p["a"] * g.uniform(0.5, 1.5, nf)
     c = p["c"] * g.uniform(0.5, 1.5, nc)
+    oi = p["kappa"] * N * 0.2 * np.sqrt(np.pi * p["tau"] * dt) / no
 
     x = np.full(R, np.log(100.0))
     r = np.zeros(R)
     d0 = np.zeros(R)
     on = g.random((R, nc)) < 0.5
+    v = np.full(R, w0 / (1 - al - be))
+    cp = g.choice([-1.0, 1.0], (R, no))
+    K = 100 * np.exp(g.uniform(-0.05, 0.05, (R, no)))
+    ex = g.integers(1, p["tau"] + 1, (R, no)).astype(float)
+    n = p["side"] * oi * np.ones((R, no))
+    own = np.arange(no) % nd
+    M = (own[:, None] == np.arange(nd)).astype(float)
+    cash = np.zeros((R, nd))
+    prem = greeks(100.0, K, ex * dt, np.sqrt(252 * v)[:, None], cp)[0]
+    cash += (n * prem) @ M
 
-    out = {k: np.zeros((R, T)) for k in ["x", "r", "q", "vol"]}
+    out = {k: np.zeros((R, T)) for k in ["x", "r", "sig", "q", "gam", "vol", "pnl"]}
     for t in range(T):
         df = a * (np.log(100.0) - x)[:, None] + p["sf"] * g.standard_normal((R, nf))
         dc = on * (c * r[:, None] + p["sc"] * g.standard_normal((R, nc)))
         dn = p["sn"] * g.standard_normal((R, nn))
+
+        sig = np.sqrt(252 * v)
         d = df.sum(1) + dc.sum(1) + dn.sum(1)
         r = (d - p["th"] * d0) / N
         x = x + r
         d0 = d
+        S = np.exp(x)
+        ga = greeks(S[:, None], K, (ex - t) * dt, sig[:, None], cp)[2]
 
+        due = ex <= t + 1
+        if due.any():
+            cash -= (due * n * np.maximum(cp * (S[:, None] - K), 0)) @ M
+            K = np.where(due, S[:, None] * np.exp(g.uniform(-0.05, 0.05, (R, no))), K)
+            ex = np.where(due, t + 1 + p["tau"], ex)
+            prem = greeks(S[:, None], K, p["tau"] * dt, sig[:, None], cp)[0]
+            cash += (due * n * prem) @ M
+
+        v = w0 + al * r ** 2 + be * v
         q = on.mean(1, keepdims=True)
         u = g.random((R, nc))
         on = np.where(on, u > p["eps"] + p["hk"] * (1 - q), u < p["eps"] + p["hk"] * q)
 
+        val = greeks(S[:, None], K, (ex - t - 1) * dt, sig[:, None], cp)[0]
         out["x"][:, t] = x
         out["r"][:, t] = r
+        out["sig"][:, t] = sig
         out["q"][:, t] = q[:, 0]
+        out["gam"][:, t] = -(n * ga).sum(1) * S / N
         out["vol"][:, t] = np.abs(df).sum(1) + np.abs(dc).sum(1) + np.abs(dn).sum(1)
+        out["pnl"][:, t] = cash.sum(1) - (n * val).sum(1)
     return out
