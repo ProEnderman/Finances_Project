@@ -54,3 +54,12 @@ def garch_se(r, q):
             di, dj = np.eye(3)[i] * e[i], np.eye(3)[j] * e[j]
             H[i, j] = (garch_nll(q + di + dj, r) - garch_nll(q + di - dj, r) - garch_nll(q - di + dj, r) + garch_nll(q - di - dj, r)) / (4 * e[i] * e[j])
     return np.sqrt(np.diag(np.linalg.inv(H)))
+
+
+def block_boot(r, f, B=500, L=50, seed=0):
+    g = np.random.default_rng(seed)
+    r = np.asarray(r)
+    n = len(r)
+    k = n // L
+    idx = g.integers(0, n - L, (B, k))[..., None] + np.arange(L)
+    return f(r[idx.reshape(B, -1)])
