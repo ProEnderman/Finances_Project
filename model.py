@@ -2,9 +2,9 @@ import numpy as np
 from scipy.special import ndtr
 
 P = dict(nf=50, nc=50, nn=40, no=40, nd=20, T=1250, burn=250,
-         a=0.0024, sf=0.107, c=0.03, sc=0.5, sn=0.1, eps=0.001, hk=0.2,
+         a=0.0024, sf=0.107, c=0.03, sc=0.7, sn=0.01, eps=0.0002, hk=0.2,
          kappa=0.2, tau=21, side=1,
-         garch=(2.83e-6, 0.113, 0.868), hedge=False, th=0.1)
+         garch=(2.83e-6, 0.113, 0.868), hedge=False, th=0.12)
 
 
 def greeks(S, K, tau, sig, cp):
