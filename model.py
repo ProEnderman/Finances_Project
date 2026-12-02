@@ -4,7 +4,7 @@ from scipy.special import ndtr
 P = dict(nf=50, nc=50, nn=40, no=40, nd=20, T=1250, burn=250,
          a=0.0024, sf=0.107, c=0.03, sc=0.5, sn=0.1, eps=0.001, hk=0.2,
          kappa=0.2, tau=21, side=1,
-         garch=(2.83e-6, 0.113, 0.868), th=0.1)
+         garch=(2.83e-6, 0.113, 0.868), hedge=False, th=0.1)
 
 
 def greeks(S, K, tau, sig, cp):
@@ -37,22 +37,33 @@ def run(R=30, seed=0, **kw):
     n = p["side"] * oi * np.ones((R, no))
     own = np.arange(no) % nd
     M = (own[:, None] == np.arange(nd)).astype(float)
+    pos = np.zeros((R, nd))
     cash = np.zeros((R, nd))
     prem = greeks(100.0, K, ex * dt, np.sqrt(252 * v)[:, None], cp)[0]
     cash += (n * prem) @ M
 
-    out = {k: np.zeros((R, T)) for k in ["x", "r", "sig", "q", "gam", "vol", "pnl"]}
+    out = {k: np.zeros((R, T)) for k in ["x", "r", "sig", "q", "gam", "flow", "vol", "pnl"]}
     for t in range(T):
+        S = np.exp(x)
         df = a * (np.log(100.0) - x)[:, None] + p["sf"] * g.standard_normal((R, nf))
         dc = on * (c * r[:, None] + p["sc"] * g.standard_normal((R, nc)))
         dn = p["sn"] * g.standard_normal((R, nn))
 
         sig = np.sqrt(252 * v)
         d = df.sum(1) + dc.sum(1) + dn.sum(1)
-        r = (d - p["th"] * d0) / N
+        z = d - p["th"] * d0
+        r = z / N
+        dh = np.zeros((R, nd))
+        if p["hedge"]:
+            for _ in range(20):
+                de = greeks(S[:, None] * np.exp(r)[:, None], K, (ex - t) * dt, sig[:, None], cp)[1]
+                dh = (n * de) @ M - pos
+                r = (z + dh.sum(1)) / N
         x = x + r
-        d0 = d
         S = np.exp(x)
+        d0 = d + dh.sum(1)
+        pos += dh
+        cash -= dh * S[:, None]
         ga = greeks(S[:, None], K, (ex - t) * dt, sig[:, None], cp)[2]
 
         due = ex <= t + 1
@@ -74,6 +85,7 @@ def run(R=30, seed=0, **kw):
         out["sig"][:, t] = sig
         out["q"][:, t] = q[:, 0]
         out["gam"][:, t] = -(n * ga).sum(1) * S / N
-        out["vol"][:, t] = np.abs(df).sum(1) + np.abs(dc).sum(1) + np.abs(dn).sum(1)
-        out["pnl"][:, t] = cash.sum(1) - (n * val).sum(1)
+        out["flow"][:, t] = np.abs(dh).sum(1)
+        out["vol"][:, t] = np.abs(df).sum(1) + np.abs(dc).sum(1) + np.abs(dn).sum(1) + np.abs(dh).sum(1)
+        out["pnl"][:, t] = (cash + pos * S[:, None]).sum(1) - (n * val).sum(1)
     return out
