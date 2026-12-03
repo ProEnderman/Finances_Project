@@ -12,7 +12,7 @@ grid = dict(sc=[0.6, 0.7, 0.8], sn=[0.01, 0.02, 0.05], eps=[0.0001, 0.0002, 0.00
 rows = []
 for q in itertools.product(*grid.values()):
     kw = dict(zip(grid, q))
-    o = run(R=30, seed=1, T=len(r) + 250, **kw)
+    o = run(R=30, seed=1, T=len(r) + 250, h=0, **kw)
     m = moments(o["r"][:, 250:]).mean(0)
     rows.append({**kw, **dict(zip(NAMES, m)), "J": (((m - m0) / se) ** 2).sum()})
 

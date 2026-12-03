@@ -3,8 +3,8 @@ from scipy.special import ndtr
 
 P = dict(nf=50, nc=50, nn=40, no=40, nd=20, T=1250, burn=250,
          a=0.0024, sf=0.107, c=0.03, sc=0.7, sn=0.01, eps=0.0002, hk=0.2,
-         kappa=0.2, tau=21, side=1,
-         garch=(2.83e-6, 0.113, 0.868), hedge=False, th=0.12)
+         kappa=0.2, tau=21, h=1, k=0.002, side=1,
+         garch=(2.83e-6, 0.113, 0.868), th=0.12)
 
 
 def greeks(S, K, tau, sig, cp):
@@ -18,7 +18,7 @@ def greeks(S, K, tau, sig, cp):
 def run(R=30, seed=0, **kw):
     p = {**P, **kw}
     g = np.random.default_rng(seed)
-    nf, nc, nn, no, nd, T = p["nf"], p["nc"], p["nn"], p["no"], p["nd"], p["T"]
+    nf, nc, nn, no, nd, T, h = p["nf"], p["nc"], p["nn"], p["no"], p["nd"], p["T"], p["h"]
     N = nf + nc + nn + no + nd
     w0, al, be = p["garch"]
     dt = 1 / 252
@@ -39,6 +39,7 @@ def run(R=30, seed=0, **kw):
     M = (own[:, None] == np.arange(nd)).astype(float)
     pos = np.zeros((R, nd))
     cash = np.zeros((R, nd))
+    ph = np.arange(nd) % max(h, 1)
     prem = greeks(100.0, K, ex * dt, np.sqrt(252 * v)[:, None], cp)[0]
     cash += (n * prem) @ M
 
@@ -50,28 +51,31 @@ def run(R=30, seed=0, **kw):
         dn = p["sn"] * g.standard_normal((R, nn))
 
         sig = np.sqrt(252 * v)
+        le = np.sqrt(2 / np.pi) * p["k"] / (sig * np.sqrt(max(h, 1) * dt))
+        sl = sig * np.sqrt(np.maximum(1 + p["side"] * le, 0.1))
         d = df.sum(1) + dc.sum(1) + dn.sum(1)
         z = d - p["th"] * d0
         r = z / N
         dh = np.zeros((R, nd))
-        if p["hedge"]:
+        j = (h > 0) & ((t + ph) % max(h, 1) == 0)
+        if j.any():
             for _ in range(20):
-                de = greeks(S[:, None] * np.exp(r)[:, None], K, (ex - t) * dt, sig[:, None], cp)[1]
-                dh = (n * de) @ M - pos
+                de = greeks(S[:, None] * np.exp(r)[:, None], K, (ex - t) * dt, sl[:, None], cp)[1]
+                dh = ((n * de) @ M - pos) * j
                 r = (z + dh.sum(1)) / N
         x = x + r
         S = np.exp(x)
         d0 = d + dh.sum(1)
         pos += dh
-        cash -= dh * S[:, None]
-        ga = greeks(S[:, None], K, (ex - t) * dt, sig[:, None], cp)[2]
+        cash -= (dh + 0.5 * p["k"] * np.abs(dh)) * S[:, None]
+        ga = greeks(S[:, None], K, (ex - t) * dt, sl[:, None], cp)[2]
 
         due = ex <= t + 1
         if due.any():
             cash -= (due * n * np.maximum(cp * (S[:, None] - K), 0)) @ M
             K = np.where(due, S[:, None] * np.exp(g.uniform(-0.05, 0.05, (R, no))), K)
             ex = np.where(due, t + 1 + p["tau"], ex)
-            prem = greeks(S[:, None], K, p["tau"] * dt, sig[:, None], cp)[0]
+            prem = greeks(S[:, None], K, p["tau"] * dt, sl[:, None], cp)[0]
             cash += (due * n * prem) @ M
 
         v = w0 + al * r ** 2 + be * v
@@ -79,7 +83,7 @@ def run(R=30, seed=0, **kw):
         u = g.random((R, nc))
         on = np.where(on, u > p["eps"] + p["hk"] * (1 - q), u < p["eps"] + p["hk"] * q)
 
-        val = greeks(S[:, None], K, (ex - t - 1) * dt, sig[:, None], cp)[0]
+        val = greeks(S[:, None], K, (ex - t - 1) * dt, sl[:, None], cp)[0]
         out["x"][:, t] = x
         out["r"][:, t] = r
         out["sig"][:, t] = sig
