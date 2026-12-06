@@ -1,0 +1,29 @@
+import numpy as np
+import pandas as pd
+from scipy.stats import kurtosis
+from model import run, P
+from data import load, acf
+
+R = 50
+q01 = np.quantile(load().values, 0.01)
+seed = 100
+
+
+def go(**kw):
+    global seed
+    seed += 1
+    b = P["burn"]
+    out = []
+    for cfg, x in [("control", dict(h=0)), ("short", dict(side=1)), ("long", dict(side=-1))]:
+        o = run(R=R, seed=seed, **{**kw, **x})
+        r = o["r"][:, b:]
+        out.append(pd.DataFrame(dict(cfg=cfg, **kw, seed=seed, rep=np.arange(R), rv=r.std(1) * np.sqrt(252),
+                                     kurt=kurtosis(r, axis=1), crash=(r < q01).mean(1), ac1=acf(r, 1),
+                                     acabs=acf(np.abs(r), 1), gam=o["gam"][:, b:].mean(1),
+                                     share=o["flow"][:, b:].sum(1) / o["vol"][:, b:].sum(1),
+                                     pnl=o["pnl"][:, -1] - o["pnl"][:, b])))
+    return pd.concat(out)
+
+
+go().to_csv("results/h1.csv", index=False)
+pd.concat([go(kappa=x) for x in [0.05, 0.1, 0.2, 0.3, 0.4, 0.5]]).to_csv("results/kappa.csv", index=False)

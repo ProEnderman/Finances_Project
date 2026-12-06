@@ -60,9 +60,18 @@ def run(R=30, seed=0, **kw):
         j = (h > 0) & ((t + ph) % max(h, 1) == 0)
         if j.any():
             for _ in range(20):
+                r0 = r
                 de = greeks(S[:, None] * np.exp(r)[:, None], K, (ex - t) * dt, sl[:, None], cp)[1]
                 dh = ((n * de) @ M - pos) * j
                 r = (z + dh.sum(1)) / N
+            w = np.abs(r - r0) > 1e-10
+            while w.any():
+                de = greeks(S[:, None] * np.exp(r)[:, None], K, (ex - t) * dt, sl[:, None], cp)[1]
+                e = ((n * de) @ M - pos) * j
+                r1 = (r + (z + e.sum(1)) / N) / 2
+                dh[w] = e[w]
+                w &= np.abs(r1 - r) > 1e-12
+                r = np.where(w, r1, r)
         x = x + r
         S = np.exp(x)
         d0 = d + dh.sum(1)
