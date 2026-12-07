@@ -8,7 +8,7 @@ HYPOTHESES.txt: hypotheses, registered before the experiments to avoid changes m
 model.py: the market; fundamentalists and chartists with the demand rules of Franke and Westerhoff (2012), chartists entering and leaving the market by Kirman recruitment, noise traders, option end-users holding one-month calls and puts written by the dealers; dealers delta-hedge with Black-Scholes and the price clears with their hedge demand evaluated at the clearing price; dealers forecast volatility with GARCH(1,1), price and hedge at the Leland volatility, pay proportional costs and rehedge every h steps
 data.py: S&P 500 returns and their moments, GARCH(1,1) by maximum likelihood, block bootstrap
 calibrate.py: method of simulated moments over a grid, writes results/calibration.csv
-experiments.py: replications on common random numbers (control, short and long gamma share a seed), writes results/h1.csv, kappa.csv
+experiments.py: replications on common random numbers (control, short and long gamma share a seed), writes results/h1.csv, kappa.csv, h2.csv
 inference.py: paired t, Wilcoxon signed-rank, Spearman with bootstrap intervals, OLS with HC1 errors, Holm
 analysis.ipynb: reads results/, runs every test, writes figures/
 
