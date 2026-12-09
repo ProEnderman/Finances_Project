@@ -10,7 +10,7 @@ data.py: S&P 500 returns and their moments, GARCH(1,1) by maximum likelihood, bl
 calibrate.py: method of simulated moments over a grid, writes results/calibration.csv
 experiments.py: replications on common random numbers (control, short and long gamma share a seed), writes results/h1.csv, kappa.csv, h2.csv
 inference.py: paired t, Wilcoxon signed-rank, Spearman with bootstrap intervals, OLS with HC1 errors, Holm
-analysis.ipynb: reads results/, runs every test, writes figures/
+analysis.ipynb: reads results/, runs every test, writes figures/ and results/tests.csv
 
 Data: S&P 500 index (^GSPC), daily closes from Yahoo Finance as distributed with the course, data/stockdata.csv, 2007-01-03 to 2016-03-01.
 
