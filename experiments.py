@@ -28,3 +28,4 @@ def go(**kw):
 go().to_csv("results/h1.csv", index=False)
 pd.concat([go(kappa=x) for x in [0.05, 0.1, 0.2, 0.3, 0.4, 0.5]]).to_csv("results/kappa.csv", index=False)
 pd.concat([go(h=h, k=k) for k in [0.002, 0.005, 0.01] for h in [1, 2, 5, 10, 21]]).to_csv("results/h2.csv", index=False)
+pd.concat([go(hk=x) for x in [0.1, 0.2, 0.3, 0.4, 0.5]]).to_csv("results/herding.csv", index=False)
