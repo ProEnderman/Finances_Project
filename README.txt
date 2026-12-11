@@ -14,6 +14,11 @@ analysis.ipynb: reads results/, runs every test, writes figures/ and results/tes
 
 Data: S&P 500 index (^GSPC), daily closes from Yahoo Finance as distributed with the course, data/stockdata.csv, 2007-01-03 to 2016-03-01.
 
+Reproduce
+
     pip install -r requirements.txt
     python calibrate.py
     python experiments.py
+    jupyter nbconvert --to notebook --execute --inplace analysis.ipynb
+
+calibrate.py takes about 8 minutes and experiments.py about 4. All seeds are fixed, so the files in results/ and figures/ are reproduced exactly.
