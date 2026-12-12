@@ -4,7 +4,7 @@ from scipy.special import ndtr
 P = dict(nf=50, nc=50, nn=40, no=40, nd=20, T=1250, burn=250,
          a=0.0024, sf=0.107, c=0.03, sc=0.7, sn=0.01, eps=0.0002, hk=0.2,
          kappa=0.2, tau=21, h=1, k=0.002, side=1,
-         garch=(2.83e-6, 0.113, 0.868), th=0.12)
+         garch=(2.83e-6, 0.113, 0.868), th=0.12, psi=0.0)
 
 
 def greeks(S, K, tau, sig, cp):
@@ -55,7 +55,8 @@ def run(R=30, seed=0, **kw):
         sl = sig * np.sqrt(np.maximum(1 + p["side"] * le, 0.1))
         d = df.sum(1) + dc.sum(1) + dn.sum(1)
         z = d - p["th"] * d0
-        r = z / N
+        L = (sig / 0.2) ** p["psi"]
+        r = z * L / N
         dh = np.zeros((R, nd))
         j = (h > 0) & ((t + ph) % max(h, 1) == 0)
         if j.any():
@@ -63,12 +64,12 @@ def run(R=30, seed=0, **kw):
                 r0 = r
                 de = greeks(S[:, None] * np.exp(r)[:, None], K, (ex - t) * dt, sl[:, None], cp)[1]
                 dh = ((n * de) @ M - pos) * j
-                r = (z + dh.sum(1)) / N
+                r = (z + dh.sum(1)) * L / N
             w = np.abs(r - r0) > 1e-10
             while w.any():
                 de = greeks(S[:, None] * np.exp(r)[:, None], K, (ex - t) * dt, sl[:, None], cp)[1]
                 e = ((n * de) @ M - pos) * j
-                r1 = (r + (z + e.sum(1)) / N) / 2
+                r1 = (r + (z + e.sum(1)) * L / N) / 2
                 dh[w] = e[w]
                 w &= np.abs(r1 - r) > 1e-12
                 r = np.where(w, r1, r)

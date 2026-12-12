@@ -5,7 +5,7 @@ The effects of dealer gamma and delta hedging in an agent-based market.
 Financial Mathematics project. Team: Leon Kuligin, Vladimir Iakimenko.
 
 HYPOTHESES.txt: hypotheses, registered before the experiments to avoid changes mid research
-model.py: the market; fundamentalists and chartists with the demand rules of Franke and Westerhoff (2012), chartists entering and leaving the market by Kirman recruitment, noise traders, option end-users holding one-month calls and puts written by the dealers; dealers delta-hedge with Black-Scholes and the price clears with their hedge demand evaluated at the clearing price; dealers forecast volatility with GARCH(1,1), price and hedge at the Leland volatility, pay proportional costs and rehedge every h steps
+model.py: the market; fundamentalists and chartists with the demand rules of Franke and Westerhoff (2012), chartists entering and leaving the market by Kirman recruitment, noise traders, option end-users holding one-month calls and puts written by the dealers; dealers delta-hedge with Black-Scholes and the price clears with their hedge demand evaluated at the clearing price; dealers forecast volatility with GARCH(1,1), price and hedge at the Leland volatility, pay proportional costs and rehedge every h steps; optional market depth that falls with volatility (psi, off in the baseline)
 data.py: S&P 500 returns and their moments, GARCH(1,1) by maximum likelihood, block bootstrap
 calibrate.py: method of simulated moments over a grid, writes results/calibration.csv
 experiments.py: replications on common random numbers (control, short and long gamma share a seed), writes results/h1.csv, kappa.csv, h2.csv, herding.csv
